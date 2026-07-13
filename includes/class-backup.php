@@ -80,16 +80,17 @@ class WP_Puller_Backup {
     /**
      * Create a backup of the configured target theme.
      *
+     * @param string $theme_stylesheet Optional explicit target theme stylesheet.
      * @return string|WP_Error Backup directory path on success, WP_Error on failure.
      */
-    public function create_backup() {
+    public function create_backup( $theme_stylesheet = '' ) {
         $result = $this->ensure_backup_dir();
 
         if ( is_wp_error( $result ) ) {
             return $result;
         }
 
-        $theme      = WP_Puller_Theme_Target::get_theme();
+        $theme      = WP_Puller_Theme_Target::get_theme( $theme_stylesheet );
         $theme_dir  = $theme->get_stylesheet_directory();
         $theme_slug = $theme->get_stylesheet();
 
@@ -121,13 +122,14 @@ class WP_Puller_Backup {
     /**
      * Restore theme from a backup.
      *
-     * @param string $backup_name Backup directory name.
+     * @param string $backup_name      Backup directory name.
+     * @param string $theme_stylesheet Optional explicit target theme stylesheet.
      * @return bool|WP_Error True on success, WP_Error on failure.
      */
-    public function restore_backup( $backup_name ) {
+    public function restore_backup( $backup_name, $theme_stylesheet = '' ) {
         $backup_path = $this->get_backup_dir() . '/' . sanitize_file_name( $backup_name );
 
-        $target_stylesheet = WP_Puller_Theme_Target::get_stylesheet();
+        $target_stylesheet = empty( $theme_stylesheet ) ? WP_Puller_Theme_Target::get_stylesheet() : $theme_stylesheet;
         if ( 0 !== strpos( basename( $backup_path ), $target_stylesheet . '_' ) ) {
             return new WP_Error(
                 'backup_theme_mismatch',
@@ -148,7 +150,7 @@ class WP_Puller_Backup {
             WP_Filesystem();
         }
 
-        $theme     = WP_Puller_Theme_Target::get_theme();
+        $theme     = WP_Puller_Theme_Target::get_theme( $target_stylesheet );
         $theme_dir = $theme->get_stylesheet_directory();
         $parent    = dirname( $theme_dir );
         $suffix    = wp_generate_password( 8, false );

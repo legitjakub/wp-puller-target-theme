@@ -3,7 +3,7 @@
  * Plugin Name: WP Puller - Target Theme
  * Plugin URI: https://github.com/legitjakub/wp-puller-target-theme
  * Description: Update any installed WordPress theme from GitHub, including an inactive theme. Supports public and private repositories with webhook-based real-time updates.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 5.0
  * Requires PHP: 7.4
  * Author: Jakub Hrncir and WP Puller contributors
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'WP_PULLER_VERSION', '1.1.0' );
+define( 'WP_PULLER_VERSION', '1.1.1' );
 define( 'WP_PULLER_PLUGIN_FILE', __FILE__ );
 define( 'WP_PULLER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_PULLER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

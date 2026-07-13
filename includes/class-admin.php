@@ -195,6 +195,12 @@ class WP_Puller_Admin {
 
         $previous_target = WP_Puller_Theme_Target::get_stylesheet();
 
+        if ( $previous_target !== $target_theme && get_transient( 'wp_puller_update_lock' ) ) {
+            wp_send_json_error( array(
+                'message' => __( 'An update is in progress. Wait for it to finish before changing the target theme.', 'wp-puller' ),
+            ) );
+        }
+
         update_option( 'wp_puller_repo_url', $repo_url );
         update_option( 'wp_puller_branch', $branch );
         update_option( 'wp_puller_theme_path', $theme_path );

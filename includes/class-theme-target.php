@@ -18,7 +18,9 @@ class WP_Puller_Theme_Target {
     /**
      * Get the configured target theme stylesheet.
      *
-     * Falls back to the active theme for backward compatibility.
+     * Falls back to the active theme only when no target has ever been saved.
+     * A saved but missing target is returned unchanged so updates fail safely
+     * instead of unexpectedly modifying the active theme.
      *
      * @return string
      */
@@ -26,7 +28,7 @@ class WP_Puller_Theme_Target {
         $active = get_stylesheet();
         $saved  = sanitize_text_field( get_option( 'wp_puller_target_theme', $active ) );
 
-        if ( empty( $saved ) || ! self::exists( $saved ) ) {
+        if ( empty( $saved ) ) {
             return $active;
         }
 
@@ -36,10 +38,15 @@ class WP_Puller_Theme_Target {
     /**
      * Get the configured target theme object.
      *
+     * @param string $stylesheet Optional explicit theme stylesheet.
      * @return WP_Theme
      */
-    public static function get_theme() {
-        return wp_get_theme( self::get_stylesheet() );
+    public static function get_theme( $stylesheet = '' ) {
+        if ( empty( $stylesheet ) ) {
+            $stylesheet = self::get_stylesheet();
+        }
+
+        return wp_get_theme( $stylesheet );
     }
 
     /**

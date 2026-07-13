@@ -23,6 +23,7 @@ $options = array(
     'wp_puller_repo_url',
     'wp_puller_branch',
     'wp_puller_theme_path',
+    'wp_puller_target_theme',
     'wp_puller_pat',
     'wp_puller_webhook_secret',
     'wp_puller_last_check',

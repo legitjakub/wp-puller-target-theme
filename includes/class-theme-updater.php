@@ -101,8 +101,18 @@ class WP_Puller_Theme_Updater {
      * @return bool|WP_Error
      */
     private function do_update( $source ) {
-        $repo_url = get_option( 'wp_puller_repo_url', '' );
-        $branch   = get_option( 'wp_puller_branch', 'main' );
+        $repo_url          = get_option( 'wp_puller_repo_url', '' );
+        $branch            = get_option( 'wp_puller_branch', 'main' );
+        $target_stylesheet = WP_Puller_Theme_Target::get_stylesheet();
+
+        if ( ! WP_Puller_Theme_Target::exists( $target_stylesheet ) ) {
+            $error = new WP_Error(
+                'target_theme_not_found',
+                __( 'The selected target theme is not installed. Update cancelled without changing any theme.', 'wp-puller' )
+            );
+            $this->logger->log_update_error( $error->get_error_message(), $source );
+            return $error;
+        }
 
         if ( empty( $repo_url ) ) {
             $error = new WP_Error(
@@ -131,7 +141,7 @@ class WP_Puller_Theme_Updater {
             return $latest_commit;
         }
 
-        $backup_path = $this->backup->create_backup();
+        $backup_path = $this->backup->create_backup( $target_stylesheet );
 
         if ( is_wp_error( $backup_path ) ) {
             $this->logger->log_update_error( $backup_path->get_error_message(), $source );
@@ -147,7 +157,17 @@ class WP_Puller_Theme_Updater {
             return $zip_file;
         }
 
-        $result = $this->install_theme( $zip_file, $parsed['repo'], $branch );
+        if ( $target_stylesheet !== WP_Puller_Theme_Target::get_stylesheet() ) {
+            unlink( $zip_file );
+            $error = new WP_Error(
+                'target_theme_changed',
+                __( 'The target theme changed during the update. Update cancelled without installing files.', 'wp-puller' )
+            );
+            $this->logger->log_update_error( $error->get_error_message(), $source );
+            return $error;
+        }
+
+        $result = $this->install_theme( $zip_file, $parsed['repo'], $branch, $target_stylesheet );
 
         unlink( $zip_file );
 
@@ -155,7 +175,7 @@ class WP_Puller_Theme_Updater {
             $this->logger->log_update_error( $result->get_error_message(), $source );
 
             // Attempt to auto-restore the backup created before this update.
-            $restore = $this->backup->restore_backup( basename( $backup_path ) );
+            $restore = $this->backup->restore_backup( basename( $backup_path ), $target_stylesheet );
 
             if ( is_wp_error( $restore ) ) {
                 $this->logger->log(
@@ -242,9 +262,10 @@ class WP_Puller_Theme_Updater {
      * @param string $zip_file ZIP file path.
      * @param string $repo     Repository name.
      * @param string $branch   Branch name.
+     * @param string $target_stylesheet Target theme stylesheet captured at update start.
      * @return bool|WP_Error True on success, WP_Error on failure.
      */
-    private function install_theme( $zip_file, $repo, $branch ) {
+    private function install_theme( $zip_file, $repo, $branch, $target_stylesheet ) {
         global $wp_filesystem;
 
         if ( ! $wp_filesystem ) {
@@ -252,7 +273,7 @@ class WP_Puller_Theme_Updater {
             WP_Filesystem();
         }
 
-        $theme     = WP_Puller_Theme_Target::get_theme();
+        $theme     = WP_Puller_Theme_Target::get_theme( $target_stylesheet );
         $theme_dir = $theme->get_stylesheet_directory();
 
         if ( ! $theme->exists() || ! is_dir( $theme_dir ) ) {
@@ -352,6 +373,14 @@ class WP_Puller_Theme_Updater {
             return new WP_Error(
                 'invalid_theme',
                 __( 'The style.css file does not contain a valid Theme Name header.', 'wp-puller' )
+            );
+        }
+
+        if ( $target_stylesheet !== WP_Puller_Theme_Target::get_stylesheet() ) {
+            $wp_filesystem->delete( $temp_dir, true );
+            return new WP_Error(
+                'target_theme_changed',
+                __( 'The target theme changed during the update. Update cancelled without installing files.', 'wp-puller' )
             );
         }
 
